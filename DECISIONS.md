@@ -195,3 +195,24 @@ was 10.5 ms, at 100,000 flows.
   memory is about 1.5 KB per flow, and `feed` checks every flow for each
   interval. These are acceptable at 100,000 flows and can be revisited if much
   larger captures matter.
+
+## 2026-12-03: Animated screenshots, drawn from flowreel itself
+
+The README's two screenshots are animated SVGs made by
+`scripts/make_screenshots.py`, which plays nDPI's public `instagram.pcap`
+through the real replay and feed code and records each frame.
+
+- Why SVG and not a recorded GIF: no recording tools to install, sharp at any
+  size, and a fraction of the size (about 450 KB and 30 KB). They play inside
+  an ordinary image on GitHub and PyPI.
+- How: each distinct line of the screen is stored once, with the windows of the
+  loop in which it shows, using CSS animations. Each run of characters is
+  stretched to its exact grid width, so columns line up in any monospace font.
+  With "reduce motion" set, viewers see one still frame.
+- The replay clip plays the busy start, pauses at the moment with the most
+  active flows, moves the selection to an active flow, types `app:tls`, then
+  plays on across the collapsed idle gaps. The feed clip appends three
+  10-second interval tables.
+- Limit: this is flowreel's screen output drawn as an image, not a recording
+  of a terminal, so terminal-specific details such as the cursor are drawn by
+  the script.

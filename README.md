@@ -216,6 +216,14 @@ ruff check .
 pytest
 ```
 
+The animated screenshots are drawn from flowreel's own screen output. To
+redraw them after changing the interface, run them on nDPI's public sample:
+
+```bash
+curl -LO https://raw.githubusercontent.com/ntop/nDPI/6.0/tests/cfgs/default/pcap/instagram.pcap
+python scripts/make_screenshots.py instagram.pcap docs/screenshots
+```
+
 Design decisions and their reasons are recorded in [DECISIONS.md](https://github.com/FSayedio/flowreel/blob/main/DECISIONS.md).
 
 ## Credits
