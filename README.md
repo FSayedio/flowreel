@@ -39,7 +39,7 @@ output is very welcome.
 ## Install
 
 ```
-git clone <this repository>
+git clone https://github.com/FSayedio/flowreel.git
 cd flowreel
 python -m pip install -e .
 ```
