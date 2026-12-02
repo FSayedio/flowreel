@@ -1,4 +1,4 @@
-"""A feed of flows, printed one interval at a time like a live DPI engine.
+"""A feed of flows: one table per interval, each appended below the last.
 
 Every ``every`` seconds of replay time (idle stretches collapsed, as in the
 replay) the feed prints the flows that were active during that interval, as a

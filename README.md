@@ -8,9 +8,9 @@
 belongs to.**
 
 flowreel hands a capture to [nDPI](https://github.com/ntop/nDPI), ntop's open
-source deep packet inspection library, and turns the result into a timeline you
-can play, pause and step through, or a feed of tables printed interval by
-interval like a live DPI engine.
+source traffic classification library, and turns the result into a timeline you
+can play, pause and step through, or a feed that prints one table per interval
+and appends each below the last, so earlier intervals stay in your scrollback.
 
 ![The flowreel replay screen](docs/screenshots/replay.svg)
 

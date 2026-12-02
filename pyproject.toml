@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
 authors = [{ name = "Farhan Sayed" }]
-keywords = ["pcap", "network", "flows", "ndpi", "dpi", "tui", "terminal", "traffic-analysis"]
+keywords = ["pcap", "network", "flows", "ndpi", "tui", "terminal", "traffic-analysis"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console :: Curses",

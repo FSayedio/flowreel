@@ -63,10 +63,9 @@ capture times.
 default) as a table, and appends each interval below the last instead of
 redrawing the screen.
 
-- Why: live DPI engines report this way, and people used to them read it
-  quickly. Appended output also keeps history in the scrollback and can be
-  saved, searched with grep, or pasted into a ticket, which the full-screen
-  replay cannot do.
+- Why: appended output keeps history in the scrollback, and it can be saved,
+  searched with grep, or pasted into a ticket, which the full-screen replay
+  cannot do.
 - Layout: the grouped table style, with dividers between field groups (age,
   client, server, protocol and application, bytes, domain). It was
   chosen over a full grid, which is too wide, and over plain columns, which are
@@ -114,13 +113,14 @@ Capture files are ignored by git. Test data is written by hand.
 ## 2026-12-02: Client and server, turned round when nDPI has them backwards
 
 Tables name the two sides CLIENT and SERVER, with UP (client to server) and
-DOWN (server to client) bytes, rather than subscriber and Internet.
+DOWN (server to client) bytes, rather than local and remote.
 
-- Why: client and server are what nDPI reports. Subscriber and Internet need
-  to know which addresses are local, which flowreel cannot tell for every
-  capture (a home capture, a server-side capture and an ISP tap all differ,
-  and two private hosts have no Internet side). A subscriber view can come
-  later as an option that names the local address ranges.
+- Why: client and server are what nDPI reports. Local and remote need to know
+  which addresses belong to the local network, which flowreel cannot tell for
+  every capture (a home capture, a server-side capture and a capture taken at a
+  network provider all differ, and two private hosts have no remote side). A
+  local and remote view can come later as an option that names the local
+  address ranges.
 - nDPI names whichever side it saw first as the client. For a connection that
   was open before the capture started, that is often the server. The flow
   reader therefore swaps the two sides, and their packet and byte counts, when
