@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowreel"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Replay a packet capture in the terminal and see which application each flow belongs to, using nDPI."
 readme = "README.md"
 license = "MIT"
@@ -31,6 +31,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/FSayedio/flowreel"
+Source = "https://github.com/FSayedio/flowreel"
 Issues = "https://github.com/FSayedio/flowreel/issues"
 Changelog = "https://github.com/FSayedio/flowreel/blob/main/DECISIONS.md"
 
@@ -42,6 +43,9 @@ flowreel = "flowreel.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "flowreel.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

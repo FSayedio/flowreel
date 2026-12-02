@@ -1,7 +1,7 @@
 # flowreel
 
 [![CI](https://github.com/FSayedio/flowreel/actions/workflows/ci.yml/badge.svg)](https://github.com/FSayedio/flowreel/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/FSayedio/flowreel/blob/main/LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 **Replay a packet capture in your terminal and see which application every flow
@@ -12,7 +12,7 @@ source traffic classification library, and turns the result into a timeline you
 can play, pause and step through, or a feed that prints one table per interval
 and appends each below the last, so earlier intervals stay in your scrollback.
 
-![The flowreel replay screen](docs/screenshots/replay.svg)
+![The flowreel replay screen](https://raw.githubusercontent.com/FSayedio/flowreel/main/docs/screenshots/replay.svg)
 
 ## Features
 
@@ -102,7 +102,7 @@ larger window.
 
 ## The feed
 
-![flowreel feed printing one table per interval](docs/screenshots/feed.svg)
+![flowreel feed printing one table per interval](https://raw.githubusercontent.com/FSayedio/flowreel/main/docs/screenshots/feed.svg)
 
 Each interval lists every flow active during it, newest first, with flows that
 ended during it dimmed and AGE measured at the end of the interval. In a
@@ -216,7 +216,7 @@ ruff check .
 pytest
 ```
 
-Design decisions and their reasons are recorded in [DECISIONS.md](DECISIONS.md).
+Design decisions and their reasons are recorded in [DECISIONS.md](https://github.com/FSayedio/flowreel/blob/main/DECISIONS.md).
 
 ## Credits
 
@@ -227,4 +227,4 @@ affiliated with ntop. The replay screen's design follows the guidance in
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/FSayedio/flowreel/blob/main/LICENSE)
