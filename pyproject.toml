@@ -11,16 +11,28 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
-keywords = ["pcap", "network", "flows", "ndpi", "tui", "terminal"]
+authors = [{ name = "Farhan Sayed" }]
+keywords = ["pcap", "network", "flows", "ndpi", "dpi", "tui", "terminal", "traffic-analysis"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console :: Curses",
     "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
     "Operating System :: MacOS",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: System :: Networking :: Monitoring",
 ]
+
+[project.urls]
+Homepage = "https://github.com/FSayedio/flowreel"
+Issues = "https://github.com/FSayedio/flowreel/issues"
+Changelog = "https://github.com/FSayedio/flowreel/blob/main/DECISIONS.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
