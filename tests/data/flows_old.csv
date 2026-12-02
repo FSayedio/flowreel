@@ -1,0 +1,3 @@
+flow_id,protocol,first_seen,last_seen,duration,src_ip,src_port,dst_ip,dst_port,ndpi_proto_num,ndpi_proto,src2dst_packets,src2dst_bytes,dst2src_packets,dst2src_bytes,client_info,server_info
+1,17,1700000000,1700000001,1,192.0.2.10,40000,192.0.2.1,53,5,DNS,1,60,1,120,,media.example
+2,6,1700000002,1700000010,8,192.0.2.10,40001,198.51.100.5,443,91,TLS.ExampleStream,10,1000,20,50000,,media.example

@@ -1,0 +1,6 @@
+#flow_id,protocol,first_seen,last_seen,duration,src_ip,src_port,dst_ip,dst_port,ndpi_proto_num,ndpi_proto,proto_by_ip,server_name_sni,c_to_s_pkts,c_to_s_bytes,c_to_s_goodput_bytes,s_to_c_pkts,s_to_c_bytes,s_to_c_goodput_bytes,tls_version,ja3c,flow_risk
+1,UDP,1764650000000,1764650000040,40,192.0.2.10,51000,192.0.2.1,53,5,DNS,5,video.example,1,74,32,1,90,48,,,
+2,TCP,1764650000500,1764650030500,30000,192.0.2.10,51001,198.51.100.20,443,91.999,TLS.ExampleVideo,0,video.example,120,9000,3000,800,1048576,1040000,TLSv1.3,abc123,
+3,UDP,1764650005000,1764650020000,15000,192.0.2.10,51002,203.0.113.30,443,188,QUIC,0,chat.example,40,6000,4000,60,24000,20000,,,
+4,TCP,1764650010000,1764650012000,2000,192.0.2.11,52000,198.51.100.40,80,7,HTTP,0,plain.example,6,700,300,5,4096,3800,,,Clear-Text Credentials
+5,TCP,1764650040000,1764650041000,1000,192.0.2.11,52001,198.51.100.20,443,91,TLS,0,,8,900,200,7,1500,900,TLSv1.2,def456,
