@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import shutil
 import sys
 import tempfile
 from collections import defaultdict
@@ -48,6 +50,39 @@ def _command_replay(arguments: argparse.Namespace) -> int:
     from flowreel import tui
 
     tui.run(flows, title=Path(arguments.source).name, initial_filter=arguments.filter)
+    return 0
+
+
+def _command_feed(arguments: argparse.Namespace) -> int:
+    from flowreel import feed
+
+    flows = _read_flows(arguments.source)
+    if not flows:
+        print("The capture contains no flows.", file=sys.stderr)
+        return 1
+    if arguments.every <= 0 or arguments.speed <= 0:
+        print("flowreel: --every and --speed must be greater than zero", file=sys.stderr)
+        return 2
+    predicate = compile_filter(arguments.filter)
+    terminal = sys.stdout.isatty()
+    if arguments.color == "auto":
+        colour = terminal and not os.environ.get("NO_COLOR")
+    else:
+        colour = arguments.color == "always"
+    try:
+        feed.run(
+            flows,
+            arguments.every,
+            sys.stdout,
+            predicate=predicate,
+            speed=arguments.speed,
+            wait=terminal and not arguments.no_wait,
+            width=shutil.get_terminal_size((120, 24)).columns if terminal else None,
+            colour=colour,
+        )
+    except KeyboardInterrupt:
+        print()
+        return 130
     return 0
 
 
@@ -133,6 +168,24 @@ def build_parser() -> argparse.ArgumentParser:
     replay = commands.add_parser("replay", help="open the interactive replay")
     add_source(replay)
     replay.set_defaults(handler=_command_replay)
+
+    feed_parser = commands.add_parser(
+        "feed", help="print active flows every N seconds, each interval below the last"
+    )
+    add_source(feed_parser)
+    feed_parser.add_argument(
+        "--every", type=float, default=30.0, help="seconds of replay per interval (default 30)"
+    )
+    feed_parser.add_argument(
+        "--speed", type=float, default=1.0, help="replay faster than real time, e.g. 10"
+    )
+    feed_parser.add_argument(
+        "--no-wait", action="store_true", help="print every interval at once, without pacing"
+    )
+    feed_parser.add_argument(
+        "--color", choices=("auto", "always", "never"), default="auto", help="colour output"
+    )
+    feed_parser.set_defaults(handler=_command_feed)
 
     listing = commands.add_parser("list", help="print the flows as a table")
     add_source(listing)

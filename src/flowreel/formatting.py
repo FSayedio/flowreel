@@ -23,6 +23,12 @@ def clock(seconds: float) -> str:
     return f"{int(minutes):02d}:{secs:04.1f}"
 
 
+def age(seconds: float) -> str:
+    """Whole seconds, or whole days once that passes 99999: 30.7 -> '30', 132075369 -> '1528d'."""
+    whole = int(max(0.0, seconds))
+    return str(whole) if whole < 100000 else f"{whole // 86400}d"
+
+
 def span(seconds: float) -> str:
     """A length of time in its two largest units: 31.4 -> '31 s', 132075301 -> '4 years 69 days'."""
     remaining = int(round(max(0.0, seconds)))

@@ -34,7 +34,11 @@ class ReplayView:
 
     def rows(self) -> list[Flow]:
         """Flows to list, after the replay position, filter and sort are applied."""
-        source = self.timeline.flows if self.show_all else self.timeline.started_by(self.position)
+        started = self.timeline.started_by(self.position)
+        not_started = self.timeline.flows[len(started) :] if self.show_all else []
+        # Newest first, so the oldest flow sits at the bottom. Flows that have
+        # not started yet (shown with "a") come after, soonest first.
+        source = list(reversed(started)) + not_started
         flows = [flow for flow in source if self._predicate(flow)]
         if self.sort == "bytes":
             flows.sort(key=lambda flow: flow.total_bytes, reverse=True)
@@ -62,7 +66,21 @@ class ReplayView:
 
     @position.setter
     def position(self, value: float) -> None:
-        self._replay = self.timeline.to_replay(value)
+        self._set_replay(self.timeline.to_replay(value))
+
+    def _set_replay(self, replay: float) -> None:
+        """Move the replay clock, keeping the selection on the same flow.
+
+        On the top row the selection stays on the top row, so it follows the
+        newest flow as flows arrive.
+        """
+        keep = self.selected_flow() if self.selected > 0 else None
+        self._replay = replay
+        if keep is None:
+            return
+        rows = self.rows()
+        index = next((i for i, flow in enumerate(rows) if flow is keep), None)
+        self.selected = index if index is not None else max(0, min(self.selected, len(rows) - 1))
 
     @property
     def offset(self) -> float:
@@ -78,7 +96,7 @@ class ReplayView:
     def _go_to_replay(self, replay: float) -> None:
         """Move the replay clock, noting any idle time skipped on the way forward."""
         before = self.position
-        self._replay = min(self.timeline.duration, max(0.0, replay))
+        self._set_replay(min(self.timeline.duration, max(0.0, replay)))
         skipped = self.timeline.idle_skipped(before, self.position)
         if skipped:
             self.skip_note = f"skipped {span(skipped)} of idle time"

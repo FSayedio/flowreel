@@ -24,7 +24,7 @@ def test_tick_only_advances_while_playing(flows):
     view.toggle_play()
     view.tick(5)
     assert view.offset == pytest.approx(5.0)
-    assert shown(view) == ["1", "2", "3"]
+    assert shown(view) == ["3", "2", "1"]
 
 
 def test_speed_scales_the_replay(flows):
@@ -68,7 +68,7 @@ def test_stepping_and_jumping(flows):
     view.jump_previous_flow()
     assert view.offset == pytest.approx(10.0)
     view.jump_end()
-    assert shown(view) == ["1", "2", "3", "4", "5"]
+    assert shown(view) == ["5", "4", "3", "2", "1"]
     view.jump_start()
     assert shown(view) == ["1"]
 
@@ -98,11 +98,11 @@ def test_filter_applies_and_bad_filter_keeps_the_old_one(flows):
     view = ReplayView(flows)
     view.jump_end()
     view.set_filter("app:tls")
-    assert shown(view) == ["2", "5"]
+    assert shown(view) == ["5", "2"]
     with pytest.raises(FilterError):
         view.set_filter("colour:blue")
     assert view.filter_text == "app:tls"
-    assert shown(view) == ["2", "5"]
+    assert shown(view) == ["5", "2"]
     view.set_filter("")
     assert len(view.rows()) == 5
 
@@ -112,7 +112,7 @@ def test_selection_is_kept_inside_the_list(flows):
     view.jump_end()
     view.move(100)
     assert view.selected == 4
-    assert view.selected_flow().flow_id == "5"
+    assert view.selected_flow().flow_id == "1"
     view.set_filter("app:dns")
     assert view.selected_flow().flow_id == "1"
     view.set_filter("nothing-matches-this")
@@ -125,4 +125,43 @@ def test_active_flows_are_tracked(flows):
     view = ReplayView(flows)
     view.step(11)
     active = [flow.flow_id for flow in view.rows() if view.is_active(flow)]
-    assert active == ["2", "3", "4"]
+    assert active == ["4", "3", "2"]
+
+
+def test_newest_flow_is_on_top_and_oldest_at_the_bottom(flows):
+    view = ReplayView(flows)
+    view.jump_end()
+    rows = view.rows()
+    starts = [flow.first_seen for flow in rows]
+    assert starts == sorted(starts, reverse=True)
+    assert rows[-1].flow_id == "1"
+
+
+def test_show_all_puts_flows_not_started_yet_below(flows):
+    view = ReplayView(flows)
+    view.step(6)
+    view.toggle_show_all()
+    assert shown(view) == ["3", "2", "1", "4", "5"]
+
+
+def test_selection_stays_on_its_flow_as_new_flows_arrive(flows):
+    view = ReplayView(flows)
+    view.step(6)
+    view.move(2)
+    assert view.selected_flow().flow_id == "1"
+    view.toggle_play()
+    view.tick(5)
+    assert shown(view)[0] == "4"
+    assert view.selected_flow().flow_id == "1"
+    view.step(-6)
+    assert view.selected_flow().flow_id == "1"
+
+
+def test_top_row_follows_the_newest_flow(flows):
+    view = ReplayView(flows)
+    view.toggle_play()
+    view.tick(1)
+    assert view.selected_flow().flow_id == "2"
+    view.tick(10)
+    assert view.selected == 0
+    assert view.selected_flow().flow_id == "4"

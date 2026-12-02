@@ -56,8 +56,9 @@ def test_interface_starts_responds_and_quits(new_csv):
         assert b"TLS.ExampleVideo" in screen
 
         os.write(descriptor, b"/app:quic\n")
-        screen = _read_until(descriptor, b"filter: app:quic")
-        assert b"filter: app:quic" in screen
+        # Colour codes can sit between "filter:" and the filter text.
+        screen = _read_until(descriptor, b"app:quic")
+        assert b"app:quic" in screen
 
         os.write(descriptor, b"q")
         deadline = time.monotonic() + 10

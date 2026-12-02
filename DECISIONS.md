@@ -57,6 +57,26 @@ capture times.
   anyone wait for it.
 - Captures with no idle stretch longer than 5 seconds replay exactly as before.
 
+## 2026-12-02: A feed command, printed interval by interval
+
+`flowreel feed` prints the flows active in each interval (30 seconds by
+default) as a table, and appends each interval below the last instead of
+redrawing the screen.
+
+- Why: live DPI engines report this way, and people used to them read it
+  quickly. Appended output also keeps history in the scrollback and can be
+  saved, searched with grep, or pasted into a ticket, which the full-screen
+  replay cannot do.
+- Layout: the grouped table style, with dividers between field groups (age,
+  client, server, protocol and application, bytes, domain). It was
+  chosen over a full grid, which is too wide, and over plain columns, which are
+  harder to scan by group. Column widths are fixed for the whole capture so
+  every interval lines up with the one above it.
+- Intervals use replay time, so idle stretches are skipped as in the replay.
+- Known limit: bytes are per-flow totals for the whole capture, because that is
+  all nDPI 6.0's flow CSV contains. `ndpiReader -m <seconds>` may give
+  per-interval counts and should be checked before changing this.
+
 ## 2026-12-02: A flows-first replay, not a packet viewer
 
 The interface lists flows and replays them along the capture's timeline.
@@ -90,3 +110,52 @@ Capture files are ignored by git. Test data is written by hand.
 - Why: captures contain personal data.
 - Source for the reserved values used in test data: RFC 5737 (documentation
   IPv4 ranges) and RFC 2606 (the `.example` name).
+
+## 2026-12-02: Client and server, turned round when nDPI has them backwards
+
+Tables name the two sides CLIENT and SERVER, with UP (client to server) and
+DOWN (server to client) bytes, rather than subscriber and Internet.
+
+- Why: client and server are what nDPI reports. Subscriber and Internet need
+  to know which addresses are local, which flowreel cannot tell for every
+  capture (a home capture, a server-side capture and an ISP tap all differ,
+  and two private hosts have no Internet side). A subscriber view can come
+  later as an option that names the local address ranges.
+- nDPI names whichever side it saw first as the client. For a connection that
+  was open before the capture started, that is often the server. The flow
+  reader therefore swaps the two sides, and their packet and byte counts, when
+  the "client" uses a well-known port (1 to 1023) and the "server" a higher
+  one, or when the ports do not decide and the "client" is a public address
+  talking to a private one. Swapped flows are marked, and the replay's detail
+  panel says so.
+- On nDPI's `instagram.pcap` this turns round exactly the five flows that were
+  backwards (four HTTP, one TLS), and nothing in `quic.pcap` or the test data.
+- Known limit: a protocol whose server really does connect out from a
+  well-known port, such as active-mode FTP data, will be shown the other way
+  round. For a flow viewer, showing the user's machine as the client is the
+  more useful reading.
+
+## 2026-12-02: Replay screen redesign, guided by tui-design-skill
+
+The replay screen was redesigned following the principles and the "redesign an
+existing TUI" workflow in pageton/tui-design-skill
+(https://github.com/pageton/tui-design-skill, MIT licence), used as a design
+guide only; none of its code is included.
+
+- Changes: a title bar with play state, replay clock and speed; a progress bar
+  that marks collapsed idle gaps; a filter bar with the filter, sort, flow count
+  and idle-skip note; the grouped table used by `flowreel feed`; `●` and `○`
+  markers so active and ended flows are not told apart by colour alone; a
+  detail panel of labelled values; and a key-hint bar with a legend.
+- Colour: four colours (blue for state and focus, green for applications,
+  yellow for bytes, red for notes) on the terminal's own background, falling
+  back to bold, dim and reverse video without colour or with `NO_COLOR`.
+  Non-UTF-8 terminals get ASCII symbols.
+- Narrow terminals hide TOTAL, then DOMAIN, then L4, then shorten APPLICATION.
+  Below 80 x 16 a "terminal too small" message is shown instead.
+- Structure: `compose` builds the screen as styled text without curses, and a
+  separate step paints it, so the layout is tested headless.
+- Framework: curses was kept rather than moving to Textual, which the guide
+  suggests for Python data tools, to keep flowreel free of dependencies. The
+  replay logic does not depend on curses, so a later move would replace only
+  `tui.py`.

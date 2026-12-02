@@ -130,3 +130,47 @@ def test_real_ndpi_6_0_rows():
 
     # nDPI 6.0 writes no category or risk column.
     assert all(flow.category == "" and not flow.has_risk for flow in flows)
+
+
+HEADER = (
+    "src_ip,src_port,dst_ip,dst_port,ndpi_proto,c_to_s_pkts,c_to_s_bytes,s_to_c_pkts,s_to_c_bytes"
+)
+
+
+def _one(row: str):
+    (flow,) = parse_flows([HEADER, row])
+    return flow
+
+
+def test_server_seen_first_is_turned_round():
+    # The capture began mid-connection: nDPI saw the web server's packet first.
+    flow = _one("198.51.100.20,80,192.0.2.10,40855,HTTP,30,36000,20,1500")
+    assert flow.swapped
+    assert (flow.client_ip, flow.client_port) == ("192.0.2.10", 40855)
+    assert (flow.server_ip, flow.server_port) == ("198.51.100.20", 80)
+    assert (flow.c2s_packets, flow.c2s_bytes) == (20, 1500)
+    assert (flow.s2c_packets, flow.s2c_bytes) == (30, 36000)
+    assert flow.total_bytes == 37500
+
+
+def test_normal_flows_are_left_alone():
+    flow = _one("192.0.2.10,51000,198.51.100.20,443,TLS,5,900,6,8000")
+    assert not flow.swapped
+    assert flow.client_port == 51000
+    assert flow.c2s_bytes == 900
+
+
+def test_ports_that_do_not_decide_are_left_alone():
+    # Both high ports (Dropbox LAN sync) and both well-known ports (NTP).
+    assert not _one("192.0.2.10,17500,192.0.2.255,17500,Dropbox,1,145,0,0").swapped
+    assert not _one("192.0.2.10,123,203.0.113.30,123,NTP,1,90,1,90").swapped
+
+
+def test_public_client_and_private_server_are_turned_round_when_ports_do_not_decide():
+    flow = _one("8.8.8.8,0,10.0.0.5,0,ICMP,1,98,1,98")
+    assert flow.swapped
+    assert (flow.client_ip, flow.server_ip) == ("10.0.0.5", "8.8.8.8")
+
+
+def test_real_ndpi_6_0_rows_are_not_turned_round():
+    assert not any(flow.swapped for flow in load_flows(DATA / "flows_ndpi_6_0.csv"))

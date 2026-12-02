@@ -1,5 +1,10 @@
 """Flow records, read from the per-flow CSV that nDPI's ndpiReader writes.
 
+Each flow is oriented so the client is the side that started the connection:
+nDPI names whichever side it saw first, which is wrong for connections already
+open when the capture began, so ``parse_flows`` swaps sides when the ports or
+addresses show the "client" is really the server.
+
 ndpiReader's column names have changed between nDPI releases (for example
 ``src2dst_bytes`` became ``c_to_s_bytes``). Columns are therefore looked up by
 a list of known names rather than by position, and any column this module does
@@ -9,6 +14,7 @@ not recognise is kept in ``Flow.extra`` so nothing is lost.
 from __future__ import annotations
 
 import csv
+import ipaddress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -72,6 +78,7 @@ class Flow:
     s2c_packets: int = 0
     s2c_bytes: int = 0
     risk: str = ""
+    swapped: bool = field(default=False, compare=False)
     extra: dict[str, str] = field(default_factory=dict, compare=False, hash=False)
 
     @property
@@ -116,6 +123,29 @@ def _to_seconds(value: str) -> float:
     if number > _MILLISECONDS_THRESHOLD:
         number /= 1000.0
     return number
+
+
+_WELL_KNOWN_PORTS = range(1, 1024)
+
+
+def _is_private(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_private
+    except ValueError:
+        return False
+
+
+def _looks_reversed(client_ip: str, client_port: int, server_ip: str, server_port: int) -> bool:
+    """True when nDPI's client is probably the side that answered, not the one that called.
+
+    nDPI calls whichever side sent the first packet it saw the client. A capture
+    that starts partway through a connection can therefore see the server first.
+    """
+    client_well_known = client_port in _WELL_KNOWN_PORTS
+    server_well_known = server_port in _WELL_KNOWN_PORTS
+    if client_well_known != server_well_known and client_port and server_port:
+        return client_well_known
+    return not _is_private(client_ip) and _is_private(server_ip)
 
 
 def _normalise_header(name: str) -> str:
@@ -168,6 +198,14 @@ def parse_flows(lines: list[str]) -> list[Flow]:
             column = mapping.get(name)
             return record.get(column, "") if column else ""
 
+        client = (get("client_ip"), _to_int(get("client_port")))
+        server = (get("server_ip"), _to_int(get("server_port")))
+        c2s = (_to_int(get("c2s_packets")), _to_int(get("c2s_bytes")))
+        s2c = (_to_int(get("s2c_packets")), _to_int(get("s2c_bytes")))
+        swapped = _looks_reversed(*client, *server)
+        if swapped:
+            client, server, c2s, s2c = server, client, s2c, c2s
+
         transport = get("transport").upper()
         transport = _TRANSPORT_NUMBERS.get(transport, transport)
         first_seen = _to_seconds(get("first_seen"))
@@ -183,18 +221,19 @@ def parse_flows(lines: list[str]) -> list[Flow]:
                 transport=transport or "?",
                 first_seen=first_seen,
                 last_seen=last_seen,
-                client_ip=get("client_ip"),
-                client_port=_to_int(get("client_port")),
-                server_ip=get("server_ip"),
-                server_port=_to_int(get("server_port")),
+                client_ip=client[0],
+                client_port=client[1],
+                server_ip=server[0],
+                server_port=server[1],
                 app=get("app") or "Unknown",
                 category=get("category"),
                 server_name=get("server_name"),
-                c2s_packets=_to_int(get("c2s_packets")),
-                c2s_bytes=_to_int(get("c2s_bytes")),
-                s2c_packets=_to_int(get("s2c_packets")),
-                s2c_bytes=_to_int(get("s2c_bytes")),
+                c2s_packets=c2s[0],
+                c2s_bytes=c2s[1],
+                s2c_packets=s2c[0],
+                s2c_bytes=s2c[1],
                 risk=get("risk"),
+                swapped=swapped,
                 extra=extra,
             )
         )

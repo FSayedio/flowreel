@@ -5,17 +5,50 @@ belongs to.
 
 flowreel hands a capture to [nDPI](https://github.com/ntop/nDPI), the open
 source traffic classification library from ntop, and turns the result into a
-timeline you can play, pause and step through. As the replay advances, flows
-appear in the order they started, each with the application nDPI detected.
+timeline you can play, pause and step through. As the replay advances, each
+new flow appears at the top of the list with the application nDPI detected, so
+the oldest flow is at the bottom.
+
+The title bar shows whether the replay is playing, the replay clock and the
+speed. The progress bar marks each collapsed idle gap with `┊`. Each row starts
+with `●` for a flow still active at the replay position or `○` for one that has
+ended, and the panel below the table shows the selected flow in full. Colours
+follow your terminal's palette, and with `NO_COLOR` set or no colour support
+the same information is carried by symbols, bold and reverse video. Terminals
+that are not UTF-8 get plain ASCII symbols. On a narrow terminal the TOTAL,
+DOMAIN and L4 columns are hidden in that order; the screen needs at least
+80 x 16.
+
+AGE is how many seconds ago each flow started, at the current replay position
+(shown in days, such as `1528d`, past 99999 seconds). CLIENT is the side that
+started the connection and SERVER is the side it connected to. UP is what the
+client sent and DOWN is what it received.
+
+nDPI names whichever side it saw first as the client, which is backwards for a
+connection that was already open when the capture began. flowreel turns such
+flows round: when the "client" uses a well-known port (below 1024) and the
+"server" a high one, or when ports do not decide and the "client" is a public
+address talking to a private one. The detail panel says when a flow was turned
+round.
 
 ```
- flowreel  sample.pcap
- PAUSE [==========--------------------------] 00:11.0 / 00:32.5   x1   4 of 5 flows   sort: time
-START     CLIENT               SERVER               L4    APPLICATION          BYTES     NAME
-00:00.0   192.0.2.10:51000     192.0.2.1:53         UDP   DNS                  164 B     video.example
-00:00.5   192.0.2.10:51001     198.51.100.20:443    TCP   TLS.ExampleVideo     1.0 MB    video.example
-00:05.0   192.0.2.10:51002     203.0.113.30:443     UDP   QUIC                 29.3 KB   chat.example
-00:10.0   192.0.2.11:52000     198.51.100.40:80     TCP   HTTP                 4.7 KB    plain.example
+ flowreel · sample.pcap                                                      ‖ PAUSED  00:11.0 / 00:32.5  ·  ×1
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────┊──────
+ / filter: (none)    sort newest    4 of 5 flows
+
+     AGE │ CLIENT IP   PORT │ SERVER IP      PORT │ L4  APPLICATION      │      UP    DOWN   TOTAL │ DOMAIN
+     ────┼──────────────────┼─────────────────────┼──────────────────────┼─────────────────────────┼───────────
+ ▸ ●   1 │ 192.0.2.11 52000 │ 198.51.100.40    80 │ TCP HTTP             │   700 B  4.0 KB  4.7 KB │ plain.exa…
+   ●   6 │ 192.0.2.10 51002 │ 203.0.113.30    443 │ UDP QUIC             │  5.9 KB 23.4 KB 29.3 KB │ chat.exam…
+   ●  10 │ 192.0.2.10 51001 │ 198.51.100.20   443 │ TCP TLS.ExampleVideo │  8.8 KB  1.0 MB  1.0 MB │ video.exa…
+   ○  11 │ 192.0.2.10 51000 │ 192.0.2.1        53 │ UDP DNS              │    74 B    90 B   164 B │ video.exa…
+
+ ── HTTP ──────────────────────────────────────────────────────────────────────────────────────────────────────
+   client  192.0.2.11:52000              server  198.51.100.40:80  TCP       lasted  2.0 s
+   domain  plain.example                                                     risk    Clear-Text Credentials
+   up      700 B · 6 pkts                down    4.0 KB · 5 pkts
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ● active  ○ ended  │  space play  ←→ step  [ ] flow  / filter  s sort  a all  ? help  q quit
 ```
 
 ## Status
@@ -48,9 +81,44 @@ python -m pip install -e .
 
 ```
 flowreel replay capture.pcap      # interactive replay
+flowreel feed capture.pcap        # active flows every 30 seconds, one table below the other
 flowreel summary capture.pcap     # traffic totals per application
 flowreel list capture.pcap        # every flow as a plain table
 ```
+
+### Feed
+
+`flowreel feed` prints the flows that were active in each interval, the way a
+live DPI engine reports, and adds each new table below the last instead of
+redrawing the screen. Earlier intervals stay in your scrollback.
+
+```
+╭─ 00:00 → 00:10 · 3 active · 3 new · 1 ended ──────────────────────────────────────────────────────────────╮
+ AGE │ CLIENT IP   PORT │ SERVER IP     PORT │ L4  APPLICATION      │     UP    DOWN   TOTAL │ DOMAIN
+ ────┼──────────────────┼────────────────────┼──────────────────────┼────────────────────────┼──────────────
+   5 │ 192.0.2.10 51002 │ 203.0.113.30   443 │ UDP QUIC             │ 5.9 KB 23.4 KB 29.3 KB │ chat.example
+   9 │ 192.0.2.10 51001 │ 198.51.100.20  443 │ TCP TLS.ExampleVideo │ 8.8 KB  1.0 MB  1.0 MB │ video.example
+  10 │ 192.0.2.10 51000 │ 192.0.2.1       53 │ UDP DNS              │   74 B    90 B   164 B │ video.example
+```
+
+Each interval lists every flow active during it, newest first, with flows that
+ended during it dimmed. AGE is measured at the end of the interval. Idle time
+is skipped as in the replay, and the title notes when it was.
+
+| Option | Effect |
+| --- | --- |
+| `--every 10` | seconds of replay per interval (default 30) |
+| `--speed 10` | replay ten times faster than real time |
+| `--no-wait` | print every interval at once |
+| `--color never` | plain text (colour is on in a terminal unless `NO_COLOR` is set) |
+| `-f app:tls` | the usual filters |
+
+When the output goes to a file or another program, every interval is printed
+at once, without colour.
+
+The byte columns are each flow's totals for the whole capture, because that is
+what nDPI's flow CSV contains. A long flow therefore shows the same totals in
+every interval it appears in, not only the bytes sent during that interval.
 
 If `ndpiReader` is installed somewhere unusual, point to it:
 
@@ -77,7 +145,7 @@ flowreel replay flows.csv
 | `up` `down` | select a flow |
 | `/` | filter |
 | `c` | clear the filter |
-| `s` | change sort order |
+| `s` | change sort order: newest first, bytes, application |
 | `a` | show all flows, or only those started so far |
 | `?` | help |
 | `q` | quit |

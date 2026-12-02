@@ -106,12 +106,14 @@ def test_skip_note_expires(years_apart):
     assert view.skip_note == ""
 
 
-def test_start_column_keeps_real_offsets(years_apart):
+def test_age_column_counts_real_seconds(years_apart):
     tui = pytest.importorskip("flowreel.tui")
     view = ReplayView(years_apart)
-    later = view.timeline.flows[2]
-    assert tui._row_cells(later, view)[0] == clock(FOUR_YEARS + 3.0)
-    assert tui._row_cells(later, view)[0] == "35040:00:03.0"
+    first, _, later = view.timeline.flows
+    assert tui._row_cells(later, view)[0] == ""
+    view.jump_end()
+    assert tui._row_cells(first, view)[0] == "1460d"
+    assert tui._row_cells(later, view)[0] == "2"
 
 
 # --- a capture without gaps: nothing changes --------------------------------
