@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import curses
+import functools
 import locale
 import os
 import time
@@ -141,27 +142,8 @@ def _columns(width: int, timeline: Timeline) -> list[int]:
     TOTAL alone. The detail panel still shows everything. Only then is
     APPLICATION shortened, to no less than 6 characters.
     """
-    flows = timeline.flows
-
-    def widest(values: list[str], index: int, cap: int) -> int:
-        return min(cap, max([len(_TITLES[index]), *map(len, values)]))
-
-    byte_values = [human_bytes(n) for f in flows for n in (f.c2s_bytes, f.s2c_bytes, f.total_bytes)]
-    widths = [
-        widest([age(timeline.real_duration)], 0, 12),
-        widest([f.client_ip for f in flows], 1, 39),
-        5,
-        widest([f.server_ip for f in flows], 3, 39),
-        5,
-        widest([f.transport for f in flows], 5, 6),
-        widest([f.app for f in flows], _APP, 24),
-        widest(byte_values, 7, 9),
-        widest(byte_values, 8, 9),
-        widest(byte_values, 9, 9),
-        9,
-    ]
     limit = width - 1
-    full = list(widths)
+    full = list(_natural_widths(timeline))
     for hidden in _NARROW_LAYOUTS:
         widths = [0 if index in hidden else size for index, size in enumerate(full)]
         if _table_width(widths) <= limit:
@@ -173,6 +155,50 @@ def _columns(width: int, timeline: Timeline) -> list[int]:
         widths[_DOMAIN] = 0
         widths[_DOMAIN] = max(9, limit - _table_width(widths) - 3)
     return widths
+
+
+@functools.lru_cache(maxsize=8)
+def _natural_widths(timeline: Timeline) -> tuple[int, ...]:
+    """Each column's width for this capture's data, before fitting the terminal.
+
+    Measuring every flow is slow on large captures (about a tenth of a second
+    at 100,000 flows), and the result only depends on the capture, so it is
+    worked out once per timeline rather than on every frame.
+    """
+    flows = timeline.flows
+
+    def widest(values: list[str], index: int, cap: int) -> int:
+        return min(cap, max([len(_TITLES[index]), *map(len, values)]))
+
+    bytes_width = min(9, max(len("TOTAL"), _bytes_width(flows)))
+    return (
+        widest([age(timeline.real_duration)], 0, 12),
+        widest([f.client_ip for f in flows], 1, 39),
+        5,
+        widest([f.server_ip for f in flows], 3, 39),
+        5,
+        widest([f.transport for f in flows], 5, 6),
+        widest([f.app for f in flows], _APP, 24),
+        bytes_width,
+        bytes_width,
+        bytes_width,
+        9,
+    )
+
+
+def _bytes_width(flows: list[Flow]) -> int:
+    """Length of the longest formatted byte count, without formatting every count.
+
+    Within one unit (B, KB, MB, GB) a larger number never formats shorter, so
+    only the largest count in each unit needs formatting.
+    """
+    largest: dict[int, int] = {}
+    for flow in flows:
+        for count in (flow.c2s_bytes, flow.s2c_bytes, flow.total_bytes):
+            unit = min(3, max(0, count.bit_length() - 1) // 10)
+            if count > largest.get(unit, -1):
+                largest[unit] = count
+    return max((len(human_bytes(count)) for count in largest.values()), default=0)
 
 
 def _visible_groups(widths: list[int]) -> list[list[int]]:
@@ -649,4 +675,5 @@ def run(flows: list[Flow], title: str, initial_filter: str = "") -> None:
     view = ReplayView(flows)
     if initial_filter:
         view.set_filter(initial_filter)
+    _natural_widths(view.timeline)  # measure the capture before the screen opens
     curses.wrapper(_loop, view, title)

@@ -29,13 +29,31 @@ class ReplayView:
         self.filter_text = ""
         self._predicate: Predicate = lambda flow: True
         self.selected = 0
+        # rows() is cached until one of its inputs changes. The position only
+        # matters through how many flows have started, so during playback the
+        # list is rebuilt when a new flow starts, not on every frame.
+        self._rows_key: tuple[object, ...] | None = None
+        self._rows: list[Flow] = []
+        self.rows_built = 0
 
     # --- what is on screen -------------------------------------------------
 
     def rows(self) -> list[Flow]:
-        """Flows to list, after the replay position, filter and sort are applied."""
-        started = self.timeline.started_by(self.position)
-        not_started = self.timeline.flows[len(started) :] if self.show_all else []
+        """Flows to list, after the replay position, filter and sort are applied.
+
+        The list is shared between calls until it changes; callers must not modify it.
+        """
+        count = self.timeline.started_count(self.position)
+        key = (count, self.filter_text, self.sort, self.show_all)
+        if key != self._rows_key:
+            self._rows = self._build_rows(count)
+            self._rows_key = key
+            self.rows_built += 1
+        return self._rows
+
+    def _build_rows(self, count: int) -> list[Flow]:
+        started = self.timeline.flows[:count]
+        not_started = self.timeline.flows[count:] if self.show_all else []
         # Newest first, so the oldest flow sits at the bottom. Flows that have
         # not started yet (shown with "a") come after, soonest first.
         source = list(reversed(started)) + not_started

@@ -159,3 +159,39 @@ guide only; none of its code is included.
   suggests for Python data tools, to keep flowreel free of dependencies. The
   replay logic does not depend on curses, so a later move would replace only
   `tui.py`.
+
+## 2026-12-02: Large captures
+
+flowreel was measured on synthetic flow CSVs of 1,000, 20,000 and 100,000
+flows, written by `scripts/synth_flows.py` with documentation addresses and
+`.example` names only. Measured on an Apple-silicon Mac with Python 3.13. A
+redraw is one replay frame (advancing the clock and composing a 120 x 40
+screen); writing it to the terminal with curses is not included, and only
+touches the visible rows.
+
+| Flows | Load | Peak memory | Redraw before (busy / all started) | Redraw after (busy / all started) | `feed --no-wait` |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.02 s | 1.5 MB | 2.3 / 2.3 ms | 0.3 / 0.3 ms | 0.10 s |
+| 20,000 | 0.32 s | 29 MB | 36 / 53 ms | 0.6 / 0.2 ms | 0.81 s |
+| 100,000 | 1.6 s | 145 MB | 222 / 243 ms | 2.9 / 0.2 ms | 4.8 s |
+
+Redraw times are medians; "busy" is the middle of the period in which flows
+start, "all started" is later in the replay. The slowest frame after the fix
+was 10.5 ms, at 100,000 flows.
+
+- Cause: every frame measured every flow to size the columns (formatting
+  three byte counts per flow), and rebuilt, filtered and sorted the row list
+  three times.
+- Fix: column widths that depend on the data are worked out once per capture,
+  before the screen opens, and only fitted to the terminal width per frame.
+  The byte column width formats only the largest count in each unit. The row
+  list is cached until the number of started flows, the filter, the sort or
+  "show all" changes, so it is rebuilt at most once per frame while flows are
+  starting and not at all otherwise.
+- Tests count work instead of timing it: rows are not rebuilt on unchanged
+  frames, are rebuilt when an input changes and match a fresh build, and the
+  capture is measured once.
+- Not changed: loading is dominated by parsing the CSV (about 16 µs per flow),
+  memory is about 1.5 KB per flow, and `feed` checks every flow for each
+  interval. These are acceptable at 100,000 flows and can be revisited if much
+  larger captures matter.

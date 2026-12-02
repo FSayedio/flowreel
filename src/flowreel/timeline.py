@@ -80,9 +80,13 @@ class Timeline:
     def clamp(self, position: float) -> float:
         return min(self.end, max(self.start, position))
 
+    def started_count(self, position: float) -> int:
+        """How many flows have begun at or before ``position``."""
+        return bisect_right(self._starts, position)
+
     def started_by(self, position: float) -> list[Flow]:
         """Flows that have begun at or before ``position``, oldest first."""
-        return self.flows[: bisect_right(self._starts, position)]
+        return self.flows[: self.started_count(position)]
 
     def active_at(self, position: float) -> list[Flow]:
         """Flows that have begun and not yet ended at ``position``."""
