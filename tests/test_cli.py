@@ -1,3 +1,5 @@
+import pytest
+
 from flowreel.cli import main
 
 
@@ -64,3 +66,25 @@ def test_capture_without_ndpireader_explains_what_to_install(tmp_path, monkeypat
     monkeypatch.delenv("FLOWREEL_NDPIREADER", raising=False)
     assert main(["list", str(capture)]) == 1
     assert "ndpiReader was not found" in capsys.readouterr().err
+
+
+@pytest.fixture
+def empty_csv(tmp_path):
+    # What ndpiReader writes for a capture with no packets: a header and no rows.
+    path = tmp_path / "empty.csv"
+    path.write_text("#flow_id|protocol|first_seen|last_seen|src_ip|dst_ip|ndpi_proto\n")
+    return path
+
+
+@pytest.mark.parametrize("command", ["summary", "list", "feed"])
+def test_empty_capture_is_reported_the_same_way(command, empty_csv, capsys):
+    assert main([command, str(empty_csv)]) == 1
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "The capture contains no flows."
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("command", ["summary", "list"])
+def test_a_filter_matching_nothing_is_not_an_empty_capture(command, new_csv, capsys):
+    assert main([command, str(new_csv), "-f", "app:nothing-matches"]) == 0
+    assert "no flows" not in capsys.readouterr().err

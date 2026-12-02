@@ -29,6 +29,15 @@ def _read_flows(source: str) -> list[Flow]:
         return load_flows(csv_path)
 
 
+NO_FLOWS = "The capture contains no flows."
+
+
+def _no_flows() -> int:
+    """Report an empty capture the same way in every command."""
+    print(NO_FLOWS, file=sys.stderr)
+    return 1
+
+
 def _filtered(flows: list[Flow], text: str) -> list[Flow]:
     predicate = compile_filter(text)
     return [flow for flow in flows if predicate(flow)]
@@ -37,8 +46,7 @@ def _filtered(flows: list[Flow], text: str) -> list[Flow]:
 def _command_replay(arguments: argparse.Namespace) -> int:
     flows = _read_flows(arguments.source)
     if not flows:
-        print("The capture contains no flows.", file=sys.stderr)
-        return 1
+        return _no_flows()
     if arguments.filter:
         compile_filter(arguments.filter)
     if not sys.stdout.isatty():
@@ -58,8 +66,7 @@ def _command_feed(arguments: argparse.Namespace) -> int:
 
     flows = _read_flows(arguments.source)
     if not flows:
-        print("The capture contains no flows.", file=sys.stderr)
-        return 1
+        return _no_flows()
     if arguments.every <= 0 or arguments.speed <= 0:
         print("flowreel: --every and --speed must be greater than zero", file=sys.stderr)
         return 2
@@ -87,7 +94,10 @@ def _command_feed(arguments: argparse.Namespace) -> int:
 
 
 def _command_list(arguments: argparse.Namespace) -> int:
-    flows = _filtered(_read_flows(arguments.source), arguments.filter)
+    flows = _read_flows(arguments.source)
+    if not flows:
+        return _no_flows()
+    flows = _filtered(flows, arguments.filter)
     if arguments.sort == "bytes":
         flows.sort(key=lambda flow: flow.total_bytes, reverse=True)
     elif arguments.sort == "app":
@@ -120,7 +130,10 @@ def _command_list(arguments: argparse.Namespace) -> int:
 
 
 def _command_summary(arguments: argparse.Namespace) -> int:
-    flows = _filtered(_read_flows(arguments.source), arguments.filter)
+    flows = _read_flows(arguments.source)
+    if not flows:
+        return _no_flows()
+    flows = _filtered(flows, arguments.filter)
     totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for flow in flows:
         totals[flow.app][0] += 1
